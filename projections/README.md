@@ -5,17 +5,16 @@ Population, built-up area and urban area for 2030, 2040 and 2050.
 ## Contents of this folder
 
 - **`degurba_projection_method.py`**: the Python script that carries out the method described below.
-- **A Google Earth Engine (GEE) script** for viewing and downloading the data: https://code.earthengine.google.com/eae83081b123ec6fd2328b7ab51a7fb0. This GEE script is the code behind the AUG Explorer app: https://wri-datalab.earthengine.app/view/augexplorer.
+- **A Google Earth Engine (GEE) script** for viewing and downloading the data: [https://code.earthengine.google.com/d3481a6f58b39abdb26a006177af4b1c](https://code.earthengine.google.com/d3481a6f58b39abdb26a006177af4b1c). This GEE script is the code behind the AUG Explorer app: https://wri-datalab.earthengine.app/view/augexplorer.
 
 ### GEE assets with the projection data
 
 The GEE script reads from two GEE feature collections:
 
-- **`projects/wri-datalab/cities/urban_land_use/data/urbext_popdata_v3`**: the projection data. A table with one row per urban extent, identified by the field `id`. Fields are named `<source><variable>_<year>`, where the source prefix is `DEG`, `AUG` or `PLH`. The fields the script reads are:
+- **`projects/wri-datalab/cities/urban_land_use/data/urbext_popdata_v5`**: the projection data. A table with one row per urban extent, identified by the field `id`. Fields are named `<source><variable>_<year>`, where the source prefix is `DEG`, `AUG` or `PLH`. The fields the script reads are:
   - `DEGpop`, `DEGbu`, `DEGdensbu`: DEGURBA series. `DEGdensbu` is read for 1990-2020 only.
   - `AUGpop`, `AUGarea`: AUG estimates, 1990-2020.
   - `AUGpop`, `AUGbu`: 2030, 2040 and 2050.
-  - `PLHpop`, `PLHarea`: 2030, 2040 and 2050.
 - **`projects/wri-datalab/cities/urban_land_use/data/global_GUPPD_Sept2025/urbanextents_unions_2020`**: the urban extent polygons for 2020, shown as the map layer. The script finds the polygon containing a clicked point and uses its `city_id_large` to look up the matching row (`id`) in the projection data table. The polygons also carry `city_name_large` and `country_name_large`.
 
 ## Purpose
