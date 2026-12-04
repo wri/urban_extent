@@ -43,6 +43,11 @@ TRACK 1 (direct) -- the city has a DEGURBA unit with a usable series.
        CORR = average(AUG estimates for 1990, 2000, 2010, 2020)
               / average(DEGURBA unit's 1990, 2000, 2010, 2020 values)
 
+   A year in which the DEGURBA value is zero (or missing) is left out of
+   both averages, for that variable, so the two averages always cover the
+   same years. The number of years used is reported in n_years_used_pop
+   and n_years_used_bu.
+
    The DEGURBA unit's 2030/2040/2050 figures are then multiplied by the
    correction factor:
 
@@ -60,9 +65,9 @@ TRACK 1 (direct) -- the city has a DEGURBA unit with a usable series.
 
 TRACK 2 (fallback) -- the city has no usable DEGURBA unit.
 
-   Without a DEGURBA series, there is nothing to provide direct scaling
-   factors. Instead, the city borrows a growth rate from DEGURBA units
-   of similar size in the same country.
+   Without a DEGURBA series, there is nothing to rescale. Instead the
+   city borrows a growth rate from DEGURBA units of similar size in the
+   same country.
 
    The "comparable units" are the DEGURBA units of the Track 1 cities in
    the same country. Those that are of similar size are the "matching
@@ -177,6 +182,7 @@ A CSV containing every input row (original order, original columns) plus:
     PROJdensbu_2030/2040/2050      PROJpop / PROJbu
     PROJdensarea_2030/2040/2050    PROJpop / PROJarea
     Track 1 only (intermediate values):
+        n_years_used_pop/_bu       how many of 1990/2000/2010/2020 entered the averages
         UAVGPOP, UAVGBU, UAVGAREA  1990-2020 averages of the AUG estimates
         DAVGPOP, DAVGBU            DEGURBA unit's 1990-2020 averages
         CORRpop, CORRbu            correction factors
@@ -300,10 +306,23 @@ def direct_projection(df: pd.DataFrame) -> pd.DataFrame:
 
     # "U" = averages of the AUG estimates; "D" = averages of the DEGURBA series.
     out = pd.DataFrame(index=df.index)
-    out["UAVGPOP"] = df[pop_hist].mean(axis=1)
-    out["DAVGPOP"] = df[dpop_hist].mean(axis=1)
-    out["UAVGBU"] = df[bu_hist].mean(axis=1)
-    out["DAVGBU"] = df[dbu_hist].mean(axis=1)
+    # Years in which the DEGURBA value is zero or missing carry no information
+    # about the DEGURBA unit, so such a year is left out of BOTH averages for
+    # that variable (otherwise a zero would drag the DEGURBA average down and
+    # inflate the correction factor).
+    def paired_means(aug_cols, deg_cols):
+        aug = df[aug_cols].to_numpy(dtype=float)
+        deg = df[deg_cols].to_numpy(dtype=float)
+        ok = np.isfinite(deg) & (deg != 0) & np.isfinite(aug)
+        n = ok.sum(axis=1)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            u = np.where(n > 0, np.where(ok, aug, 0).sum(axis=1) / n, np.nan)
+            d = np.where(n > 0, np.where(ok, deg, 0).sum(axis=1) / n, np.nan)
+        return (pd.Series(u, index=df.index), pd.Series(d, index=df.index),
+                pd.Series(n, index=df.index))
+
+    out["UAVGPOP"], out["DAVGPOP"], out["n_years_used_pop"] = paired_means(pop_hist, dpop_hist)
+    out["UAVGBU"], out["DAVGBU"], out["n_years_used_bu"] = paired_means(bu_hist, dbu_hist)
     out["UAVGAREA"] = df[area_hist].mean(axis=1)
 
     out["CORRpop"] = safe_div(out["UAVGPOP"], out["DAVGPOP"])
