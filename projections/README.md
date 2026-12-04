@@ -5,16 +5,17 @@ Population, built-up area and urban area for 2030, 2040 and 2050.
 ## Contents of this folder
 
 - **`degurba_projection_method.py`**: the Python script that carries out the method described below.
-- **A Google Earth Engine (GEE) script** for viewing and downloading the data: [https://code.earthengine.google.com/d3481a6f58b39abdb26a006177af4b1c](https://code.earthengine.google.com/d3481a6f58b39abdb26a006177af4b1c). This GEE script is the code behind the AUG Explorer app: https://wri-datalab.earthengine.app/view/augexplorer.
+- **A Google Earth Engine (GEE) script** for viewing and downloading the data: https://code.earthengine.google.com/eae83081b123ec6fd2328b7ab51a7fb0. This GEE script is the code behind the AUG Explorer app: https://wri-datalab.earthengine.app/view/augexplorer.
 
 ### GEE assets with the projection data
 
 The GEE script reads from two GEE feature collections:
 
-- **`projects/wri-datalab/cities/urban_land_use/data/urbext_popdata_v5`**: the projection data. A table with one row per urban extent, identified by the field `id`. Fields are named `<source><variable>_<year>`, where the source prefix is `DEG`, `AUG` or `PLH`. The fields the script reads are:
+- **`projects/wri-datalab/cities/urban_land_use/data/urbext_popdata_v3`**: the projection data. A table with one row per urban extent, identified by the field `id`. Fields are named `<source><variable>_<year>`, where the source prefix is `DEG`, `AUG` or `PLH`. The fields the script reads are:
   - `DEGpop`, `DEGbu`, `DEGdensbu`: DEGURBA series. `DEGdensbu` is read for 1990-2020 only.
   - `AUGpop`, `AUGarea`: AUG estimates, 1990-2020.
   - `AUGpop`, `AUGbu`: 2030, 2040 and 2050.
+  - `PLHpop`, `PLHarea`: 2030, 2040 and 2050.
 - **`projects/wri-datalab/cities/urban_land_use/data/global_GUPPD_Sept2025/urbanextents_unions_2020`**: the urban extent polygons for 2020, shown as the map layer. The script finds the polygon containing a clicked point and uses its `city_id_large` to look up the matching row (`id`) in the projection data table. The polygons also carry `city_name_large` and `country_name_large`.
 
 ## Purpose
@@ -42,6 +43,8 @@ The city's AUG estimates and the DEGURBA unit's historical numbers describe the 
 CORR = average(AUG estimates for 1990, 2000, 2010, 2020)
        / average(DEGURBA unit's 1990, 2000, 2010, 2020 values)
 ```
+
+A year in which the DEGURBA value is zero or missing is left out of both averages for that variable, so they always cover the same years. `n_years_used_pop` and `n_years_used_bu` report how many years were used.
 
 The DEGURBA unit's 2030/2040/2050 figures are then multiplied by the correction factor:
 
@@ -161,6 +164,7 @@ Track 1 only (intermediate values):
 |---|---|
 | `UAVGPOP`, `UAVGBU`, `UAVGAREA` | 1990-2020 averages of the AUG estimates |
 | `DAVGPOP`, `DAVGBU` | DEGURBA unit's 1990-2020 averages |
+| `n_years_used_pop`, `n_years_used_bu` | Years (of 1990/2000/2010/2020) with a nonzero DEGURBA value, used in the averages |
 | `CORRpop`, `CORRbu` | Correction factors |
 
 Track 2 only (intermediate values):
